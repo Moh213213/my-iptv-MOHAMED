@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My IPTV Moh</title>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <style>
+    :root {
+      --bg: #080d16;
+      --panel: rgba(10, 18, 31, 0.88);
+      --glass: rgba(18, 30, 50, 0.72);
+      --accent: #e11d48;
+      --gold: #facc15;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .app {
+      position: relative;
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      background:
+        linear-gradient(90deg, rgba(6,11,20,0.94) 0%, rgba(6,11,20,0.68) 48%, rgba(6,11,20,0.92) 100%),
+        url("https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1600&q=80") center/cover no-repeat;
+    }
+    /* Sidebar */
+    .sidebar {
+      background: var(--panel);
+      backdrop-filter: blur(10px);
+      padding: 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      border-left: 1px solid rgba(255,255,255,0.08);
+      z-index: 2;
+    }
+    .brand {
+      text-align: center;
+      padding: 6px 0 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      margin-bottom: 4px;
+    }
+    .brand-badge {
+      display: inline-block;
+      background: linear-gradient(135deg, #ef4444, #f97316);
+      color: #fff;
+      font-weight: 800;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 14px;
+      letter-spacing: 0.5px;
+    }
+    .nav-btn {
+      width: 100%;
+      text-align: right;
+      background: rgba(255,255,255,0.05);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.08);
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: 0.2s;
+    }
+    .nav-btn:hover, .nav-btn.active {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(56, 189, 248, 0.6);
+    }
+    .nav-spacer { flex: 1; }
+    .exit-btn { border-color: rgba(239,68,68,0.45); color: #fecaca; }
+
+    /* Main Hero */
+    .main {
+      position: relative;
+      padding: 20px 28px 54px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      z-index: 1;
+    }
+    .top-bar {
+      display: flex;
+      justify-content: flex-end;
+      align-items: flex-start;
+      gap: 16px;
+    }
+    .clock-box { text-align: left; line-height: 1.1; }
+    .clock-day { font-size: 38px; font-weight: 800; }
+    .clock-time { font-size: 16px; font-weight: 700; }
+    .clock-date { font-size: 12px; color: var(--muted); }
+
+    .hero {
+      max-width: 680px;
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .hero h1 { font-size: clamp(28px, 4vw, 48px); font-weight: 800; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; }
+    .pill {
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(255,255,255,0.16);
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+    .stars { color: var(--gold); font-size: 15px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+    .btn {
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn-red { background: #dc2626; color: #fff; }
+    .btn-blue { background: #2563eb; color: #fff; }
+    .btn-gold { background: #eab308; color: #111827; }
+
+    /* Drawer / Panels */
+    .drawer {
+      margin-top: 16px;
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 14px;
+      padding: 14px;
+      display: none;
+    }
+    .drawer.open { display: block; }
+    .drawer-head {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    input, textarea, select {
+      width: 100%;
+      background: rgba(2, 6, 23, 0.85);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+    .ltr { direction: ltr; text-align: left; }
+    .grid-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 10px;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+    .card {
+      background: rgba(2, 6, 23, 0.78);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .card-title { font-size: 13px; font-weight: 700; }
+    .card-sub { font-size: 11px; color: var(--muted); }
+    .card-actions { display: flex; gap: 6px; margin-top: auto; }
+    .small-btn {
+      flex: 1;
+      padding: 6px;
+      border-radius: 6px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    /* Player Modal */
+    .player-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.92);
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .player-modal.open { display: flex; }
+    .player-box { width: min(960px, 100%); }
+    .player-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    video { width: 100%; max-height: 75vh; background: #000; border-radius: 10px; }
+
+    .footer-status {
+      position: fixed;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(2, 6, 23, 0.85);
+      border: 1px solid rgba(255,255,255,0.12);
+      padding: 4px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: var(--muted);
+      z-index: 10;
+    }
+    @media (max-width: 720px) {
+      .app { grid-template-columns: 175px 1fr; }
+      .main { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-badge">MY IPTV MOH</span></div>
+      <button class="nav-btn active" data-cat="live">📺 CANAL</button>
+      <button class="nav-btn" data-cat="movies">🎬 FILMS</button>
+      <button class="nav-btn" data-cat="series">🎞️ SÉRIES</button>
+      <button class="nav-btn" id="btnPlaylists">📋 CHANGER DE LISTE</button>
+      <button class="nav-btn" data-cat="sports">⚽ SPORTS</button>
+      <button class="nav-btn" id="btnReload">🔄 RECHARGER</button>
+      <button class="nav-btn" id="btnSettings">⚙️ PARAMÈTRES</button>
+      <div class="nav-spacer"></div>
+      <button class="nav-btn exit-btn" id="btnFavs">⭐ FAVORIS</button>
+    </aside>
+
+    <main class="main">
+      <div class="top-bar">
+        <div class="clock-box">
+          <div class="clock-day" id="clockDay">--</div>
+          <div class="clock-time" id="clockTime">--:--</div>
+          <div class="clock-date" id="clockDate">---</div>
+        </div>
+      </div>
+
+      <section class="hero">
+        <h1 id="heroTitle">My IPTV Moh 8K</h1>
+        <div class="meta">
+          <span class="pill" id="heroSource">M3U 1</span>
+          <span class="pill">HLS / M3U</span>
+          <span class="pill" id="heroCount">0 عنصر</span>
+        </div>
+        <div class="stars">★★★★★☆☆☆☆☆ <span id="heroRating">(7.3)</span></div>
+        <div class="actions">
+          <button class="btn btn-red" id="btnPlayFeatured">▶ تشغيل البث</button>
+          <button class="btn btn-blue" id="btnToggleList">عرض القائمة</button>
+          <button class="btn btn-gold" id="btnQuickM3U2">إعداد M3U ثاني</button>
+        </div>
+
+        <div class="drawer open" id="listDrawer">
+          <div class="drawer-head">
+            <input id="searchInput" placeholder="ابحث عن قناة أو فيلم..." style="max-width:260px;margin:0;" />
+            <span id="drawerLabel" style="font-size:12px;color:var(--muted);">القنوات</span>
+          </div>
+          <div class="grid-cards" id="cardsGrid"></div>
+        </div>
+
+        <div class="drawer" id="playlistsDrawer">
+          <h3 style="margin-bottom:8px;font-size:15px;">إدارة القوائم (M3U 1 و M3U 2)</h3>
+          <label style="font-size:12px;">رابط M3U 1 (الأساسي):</label>
+          <input id="m3uUrl1" class="ltr" placeholder="https://iptv-org.github.io/iptv/index.m3u" />
+          <label style="font-size:12px;">رابط M3U 2 (الثاني):</label>
+          <input id="m3uUrl2" class="ltr" placeholder="https://iptv-org.github.io/iptv/languages/ara.m3u" />
+          <label style="font-size:12px;">أو لصق نص M3U 2 يدوياً:</label>
+          <textarea id="m3uRaw2" class="ltr" rows="3" placeholder="#EXTM3U&#10;#EXTINF:-1,قناة إضافية&#10;https://example.com/live.m3u8"></textarea>
+          <label style="font-size:12px;">وضع التشغيل:</label>
+          <select id="playlistMode">
+            <option value="merge">دمج M3U 1 + M3U 2 معاً</option>
+            <option value="1">استخدام M3U 1 فقط</option>
+            <option value="2">استخدام M3U 2 فقط</option>
+          </select>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-blue" id="btnSavePlaylists">حفظ وتحميل القوائم</button>
+            <button class="btn btn-gold" id="btnClosePlaylists">إغلاق</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="player-modal" id="playerModal">
+    <div class="player-box">
+      <div class="player-top">
+        <strong id="playerTitle">المشغل</strong>
+        <button class="btn btn-red" id="btnClosePlayer">إغلاق</button>
+      </div>
+      <video id="videoPlayer" controls autoplay playsinline></video>
+    </div>
+  </div>
+
+  <div class="footer-status" id="statusBar">جاهز — محلي عبر localStorage</div>
+
+  <script>
+    const STORAGE_KEY = "my_iptv_moh_v2";
+    const defaultState = {
+      m3uUrl1: "https://iptv-org.github.io/iptv/languages/ara.m3u",
+      m3uUrl2: "",
+      m3uRaw2: "",
+      mode: "merge",
+      favorites: []
+    };
+
+    let state = { ...defaultState, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") };
+    let allItems = [];
+    let currentCat = "live";
+    let onlyFavs = false;
+    let hlsInstance = null;
+
+    const $ = (id) => document.getElementById(id);
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function setStatus(msg) {
+      $("statusBar").textContent = msg;
+    }
+
+    function updateClock() {
+      const now = new Date();
+      $("clockDay").textContent = String(now.getDate()).padStart(2, "0");
+      $("clockTime").textContent = now.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+      $("clockDate").textContent = now.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+    }
+
+    function detectCategory(group = "", name = "") {
+      const text = `${group} ${name}`.toLowerCase();
+      if (text.includes("sport") || text.includes("رياض") || text.includes("bein")) return "sports";
+      if (text.includes("serie") || text.includes("مسلسل")) return "series";
+      if (text.includes("movie") || text.includes("film") || text.includes("أفلام")) return "movies";
+      return "live";
+    }
+
+    function parseM3U(text, sourceLabel) {
+      const lines = (text || "").split(/\r?\n/);
+      const items = [];
+      let current = null;
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        if (trimmed.startsWith("#EXTINF:")) {
+          const groupMatch = trimmed.match(/group-title="([^"]*)"/i);
+          const commaIdx = trimmed.lastIndexOf(",");
+          const name = commaIdx !== -1 ? trimmed.slice(commaIdx + 1).trim() : "قناة";
+          const group = groupMatch ? groupMatch[1] : "";
+          current = {
+            id: `${sourceLabel}|${name}|${items.length}`,
+            name,
+            group,
+            source: sourceLabel,
+            cat: detectCategory(group, name),
+            url: ""
+          };
+        } else if (!trimmed.startsWith("#") && current) {
+          current.url = trimmed;
+          current.id = `${sourceLabel}|${current.url}`;
+          items.push(current);
+          current = null;
+        }
+      }
+      return items;
+    }
+
+    async function fetchList(url, raw, label) {
+      let combined = [];
+      if (url) {
+        try {
+          const res = await fetch(url);
+          if (res.ok) {
+            const txt = await res.text();
+            combined = combined.concat(parseM3U(txt, label));
+          }
+        } catch (e) {
+          setStatus(`تعذر جلب ${label} (قد يكون بسبب CORS أو الاتصال)`);
+        }
+      }
+      if (raw && raw.trim()) {
+        combined = combined.concat(parseM3U(raw, `${label}-يدوي`));
+      }
+      return combined;
+    }
+
+    async function loadAllPlaylists() {
+      setStatus("جاري تحميل القوائم...");
+      const list1 = state.mode === "2" ? [] : await fetchList(state.m3uUrl1, "", "M3U 1");
+      const list2 = state.mode === "1" ? [] : await fetchList(state.m3uUrl2, state.m3uRaw2, "M3U 2");
+      allItems = [...list1, ...list2];
+      $("heroSource").textContent = state.mode === "merge" ? "M3U 1 + M3U 2" : `M3U ${state.mode}`;
+      $("heroCount").textContent = `${allItems.length} عنصر`;
+      setStatus(`تم التحميل: ${allItems.length} عنصر`);
+      renderCards();
+    }
+
+    function renderCards() {
+      const q = $("searchInput").value.trim().toLowerCase();
+      const filtered = allItems.filter((item) => {
+        if (onlyFavs && !state.favorites.includes(item.id)) return false;
+        if (!onlyFavs && currentCat !== "live" && item.cat !== currentCat) return false;
+        if (q && !item.name.toLowerCase().includes(q) && !item.group.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const grid = $("cardsGrid");
+      grid.innerHTML = "";
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="card"><div class="card-title">لا توجد عناصر مطابقة</div><div class="card-sub">أضف رابط M3U 1 أو M3U 2 من القائمة الجانبية.</div></div>`;
+        return;
+      }
+
+      filtered.slice(0, 120).forEach((item) => {
+        const isFav = state.favorites.includes(item.id);
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <div class="card-title">${item.name}</div>
+          <div class="card-sub">${item.source} • ${item.group || item.cat}</div>
+          <div class="card-actions">
+            <button class="small-btn play">تشغيل</button>
+            <button class="small-btn fav">${isFav ? "★" : "☆"}</button>
+          </div>
+        `;
+        card.querySelector(".play").onclick = () => playStream(item);
+        card.querySelector(".fav").onclick = () => {
+          if (isFav) state.favorites = state.favorites.filter((x) => x !== item.id);
+          else state.favorites.push(item.id);
+          saveState();
+          renderCards();
+        };
+        grid.appendChild(card);
+      });
+    }
+
+    function playStream(item) {
+      if (!item || !item.url) return;
+      const video = $("videoPlayer");
+      $("playerTitle").textContent = `${item.name} (${item.source})`;
+      $("playerModal").classList.add("open");
+
+      if (hlsInstance) {
+        hlsInstance.destroy();
+        hlsInstance = null;
+      }
+      if (Hls.isSupported() && item.url.includes(".m3u8")) {
+        hlsInstance = new Hls();
+        hlsInstance.loadSource(item.url);
+        hlsInstance.attachMedia(video);
+        hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
+      } else {
+        video.src = item.url;
+        video.play().catch(() => {});
+      }
+    }
+
+    // Events
+    document.querySelectorAll(".nav-btn[data-cat]").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentCat = btn.dataset.cat;
+        onlyFavs = false;
+        $("drawerLabel").textContent = btn.textContent;
+        $("listDrawer").classList.add("open");
+        $("playlistsDrawer").classList.remove("open");
+        renderCards();
+      };
+    });
+
+    $("btnFavs").onclick = () => {
+      onlyFavs = true;
+      $("drawerLabel").textContent = "المفضلة";
+      $("listDrawer").classList.add("open");
+      $("playlistsDrawer").classList.remove("open");
+      renderCards();
+    };
+
+    const openPlaylistSettings = () => {
+      $("m3uUrl1").value = state.m3uUrl1;
+      $("m3uUrl2").value = state.m3uUrl2;
+      $("m3uRaw2").value = state.m3uRaw2;
+      $("playlistMode").value = state.mode;
+      $("playlistsDrawer").classList.toggle("open");
+    };
+
+    $("btnPlaylists").onclick = openPlaylistSettings;
+    $("btnSettings").onclick = openPlaylistSettings;
+    $("btnQuickM3U2").onclick = openPlaylistSettings;
+    $("btnClosePlaylists").onclick = () => $("playlistsDrawer").classList.remove("open");
+
+    $("btnSavePlaylists").onclick = () => {
+      state.m3uUrl1 = $("m3uUrl1").value.trim();
+      state.m3uUrl2 = $("m3uUrl2").value.trim();
+      state.m3uRaw2 = $("m3uRaw2").value;
+      state.mode = $("playlistMode").value;
+      saveState();
+      $("playlistsDrawer").classList.remove("open");
+      loadAllPlaylists();
+    };
+
+    $("btnReload").onclick = loadAllPlaylists;
+    $("btnToggleList").onclick = () => $("listDrawer").classList.toggle("open");
+    $("searchInput").oninput = renderCards;
+
+    $("btnPlayFeatured").onclick = () => {
+      if (allItems[0]) playStream(allItems[0]);
+      else setStatus("لا توجد قناة محمّلة بعد");
+    };
+
+    $("btnClosePlayer").onclick = () => {
+      const video = $("videoPlayer");
+      video.pause();
+      if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
+      $("playerModal").classList.remove("open");
+    };
+
+    updateClock();
+    setInterval(updateClock, 30000);
+    loadAllPlaylists();
+  </script>
+</body>
+</html>
