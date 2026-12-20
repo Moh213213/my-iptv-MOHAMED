@@ -2,518 +2,485 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MOH 8K IPTV</title>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
   <style>
     :root {
-      --bg-dark: #0b0f19;
-      --panel-dark: #111827;
-      --accent: #0066ff;
-      --accent-glow: #00d4ff;
-      --text-main: #f9fafb;
-      --text-muted: #9ca3af;
-      --border: rgba(255, 255, 255, 0.09);
+      --bg: #07090d;
+      --panel: #11151e;
+      --panel-2: #171c28;
+      --accent: #e11d48;
+      --accent-2: #f97316;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     html, body {
-      width: 100vw;
-      height: 100vh;
+      width: 100%;
+      height: 100%;
       overflow: hidden;
-      background: var(--bg-dark);
-      color: var(--text-main);
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
     }
 
     /* 1. شاشة الافتتاح */
-    #splash-screen {
+    #splash {
       position: fixed;
       inset: 0;
       z-index: 9999;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      background: radial-gradient(circle at center, #162238 0%, #070b12 100%);
-      transition: opacity 0.55s ease, visibility 0.55s ease;
+      gap: 22px;
+      background: radial-gradient(circle at 65% 75%, rgba(225,29,72,0.22), transparent 45%),
+                  radial-gradient(circle at 20% 20%, rgba(249,115,22,0.14), transparent 40%),
+                  #06080c;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
     }
-    #splash-screen.hide {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-    }
-    .splash-box {
-      text-align: center;
-    }
-    .splash-logo {
-      font-size: 38px;
+    #splash.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+    .splash-badge {
+      font-size: 34px;
       font-weight: 900;
       letter-spacing: 2px;
       color: #fff;
-      margin-bottom: 14px;
+      text-shadow: 0 6px 28px rgba(225, 29, 72, 0.45);
     }
-    .splash-logo span {
-      color: var(--accent-glow);
+    .splash-badge span { color: var(--accent-2); }
+    .spinner {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 3px solid rgba(255,255,255,0.14);
+      border-top-color: var(--accent);
+      animation: spin 0.85s linear infinite;
     }
-    .splash-sub {
-      font-size: 13px;
-      color: var(--text-muted);
-      margin-bottom: 18px;
-    }
-    .splash-bar {
-      width: 240px;
-      height: 4px;
-      margin: 0 auto;
-      border-radius: 999px;
-      overflow: hidden;
-      background: rgba(255, 255, 255, 0.14);
-    }
-    .splash-progress {
-      width: 0%;
-      height: 100%;
-      background: linear-gradient(90deg, var(--accent-glow), var(--accent));
-      animation: splashFill 2.1s ease forwards;
-    }
-    @keyframes splashFill {
-      to { width: 100%; }
-    }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* 2. التخطيط الأفقي الرئيسي */
-    .app-shell {
-      display: flex;
+    /* الشاشات */
+    .screen { display: none; width: 100%; height: 100%; }
+    .screen.active { display: flex; }
+
+    /* 2. الواجهة الرئيسية (Dashboard) */
+    #home-screen {
       flex-direction: row;
-      width: 100vw;
-      height: 100vh;
-      overflow: hidden;
+      background: linear-gradient(90deg, #090c12 0%, rgba(9,12,18,0.88) 38%, rgba(9,12,18,0.45) 100%),
+                  radial-gradient(circle at 75% 35%, #1e293b, #090c12 70%);
     }
-
-    /* القائمة الجانبية للقنوات (كتابة صغيرة ومرتبة) */
-    .sidebar {
-      width: 270px;
-      min-width: 215px;
-      max-width: 320px;
-      height: 100%;
-      background: var(--panel-dark);
-      border-left: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    .sidebar-header {
-      padding: 10px;
-      border-bottom: 1px solid var(--border);
+    .home-nav {
+      width: 245px;
+      padding: 16px 14px;
+      background: rgba(9, 12, 18, 0.92);
+      border-left: 1px solid var(--line);
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
-    .brand-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 13px;
-      font-weight: 700;
-    }
-    .brand-row span {
-      color: var(--accent-glow);
-    }
-    .list-switcher {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 4px;
-    }
-    .list-btn {
-      padding: 5px 4px;
-      font-size: 11px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.04);
-      color: var(--text-main);
-      cursor: pointer;
-    }
-    .list-btn.active {
-      background: var(--accent);
-      border-color: var(--accent);
-      font-weight: 700;
-    }
-    .search-input {
-      width: 100%;
-      padding: 6px 8px;
-      font-size: 12px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: rgba(0, 0, 0, 0.35);
-      color: #fff;
-      outline: none;
-    }
-    .channel-list {
-      flex: 1;
-      overflow-y: auto;
-      padding: 6px;
-    }
-    .channel-item {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 8px;
-      margin-bottom: 3px;
-      border-radius: 6px;
-      font-size: 12px;
-      line-height: 1.25;
-      cursor: pointer;
-      background: rgba(255, 255, 255, 0.025);
-      transition: background 0.15s ease;
-    }
-    .channel-item:hover {
-      background: rgba(255, 255, 255, 0.09);
-    }
-    .channel-item.active {
-      background: var(--accent);
-      color: #fff;
-      font-weight: 600;
-    }
-    .ch-num {
-      min-width: 24px;
-      font-size: 10px;
-      color: var(--text-muted);
+    .home-logo {
+      font-size: 20px;
+      font-weight: 900;
       text-align: center;
+      padding: 6px 0 12px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 4px;
     }
-    .channel-item.active .ch-num {
-      color: #e0f2fe;
+    .home-logo span { color: var(--accent); }
+    .nav-pill {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.04);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      text-align: right;
+      cursor: pointer;
     }
-    .ch-name {
+    .nav-pill:hover, .nav-pill.primary {
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      border-color: transparent;
+    }
+    .home-spacer { flex: 1; }
+    .home-hero {
       flex: 1;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      padding: 22px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
     }
-    .fav-btn {
+    .home-top {
+      display: flex;
+      justify-content: flex-end;
+      align-items: baseline;
+      gap: 12px;
+    }
+    .clock-time { font-size: 34px; font-weight: 800; }
+    .clock-date { font-size: 13px; color: var(--muted); }
+    .hero-info { max-width: 560px; }
+    .hero-title { font-size: 28px; font-weight: 800; margin-bottom: 8px; }
+    .hero-sub { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+    .m3u-box { display: flex; gap: 8px; }
+    .m3u-box input {
+      flex: 1;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: rgba(0,0,0,0.55);
+      color: #fff;
+      font-size: 12px;
+    }
+    .btn-grad {
+      padding: 9px 16px;
+      border-radius: 8px;
+      border: none;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      color: #fff;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* 3. شاشة القنوات (3 أعمدة) */
+    #tv-screen { flex-direction: column; }
+    .tv-header {
+      height: 50px;
+      padding: 0 14px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .tabs { display: flex; gap: 6px; font-size: 13px; }
+    .tab-btn {
       background: none;
       border: none;
-      color: #fbbf24;
-      font-size: 12px;
+      color: var(--muted);
+      padding: 6px 10px;
+      border-radius: 6px;
       cursor: pointer;
-      padding: 0 2px;
+      font-weight: 600;
     }
-
-    /* 3. منطقة المشغّل الجانبي */
-    .stage {
+    .tab-btn.active { color: #fff; background: rgba(255,255,255,0.09); }
+    .search-box {
       flex: 1;
-      height: 100%;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      background: var(--bg-dark);
+      max-width: 360px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: #fff;
+      font-size: 12px;
     }
-    .top-bar {
+    .tv-brand { margin-right: auto; font-weight: 800; font-size: 14px; color: var(--accent-2); }
+
+    .tv-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 230px 1fr 1.15fr;
+      overflow: hidden;
+    }
+    .col { border-left: 1px solid var(--line); overflow-y: auto; background: var(--panel); }
+    .col:last-child { border-left: none; background: var(--bg); }
+
+    .row-item {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
       font-size: 12px;
-      color: var(--text-muted);
-    }
-    .m3u-row {
-      display: flex;
-      gap: 6px;
-      flex: 1;
-    }
-    .m3u-input {
-      flex: 1;
-      padding: 5px 8px;
-      font-size: 11px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: var(--panel-dark);
-      color: #fff;
-      outline: none;
-    }
-    .action-btn {
-      padding: 5px 10px;
-      font-size: 11px;
-      border-radius: 6px;
-      border: none;
-      background: var(--accent);
-      color: #fff;
       cursor: pointer;
-      white-space: nowrap;
     }
+    .row-item:hover { background: rgba(255,255,255,0.05); }
+    .row-item.active { background: rgba(225,29,72,0.22); color: #fff; font-weight: 700; }
+    .num { color: var(--muted); font-size: 11px; min-width: 28px; }
+    .name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    .player-frame {
+    .player-col {
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      gap: 10px;
+    }
+    .player-box {
       position: relative;
       flex: 1;
-      width: 100%;
       background: #000;
       border-radius: 10px;
       overflow: hidden;
-      border: 1px solid var(--border);
+      border: 1px solid var(--line);
       cursor: pointer;
     }
-    .player-frame video {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      background: #000;
-    }
-    .now-playing {
-      position: absolute;
-      top: 10px;
-      right: 10px;
-      background: rgba(0, 0, 0, 0.72);
-      padding: 4px 10px;
-      border-radius: 6px;
+    .player-box video { width: 100%; height: 100%; object-fit: contain; }
+    .player-title { font-size: 15px; font-weight: 800; padding: 0 4px; }
+    .player-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill-action {
+      padding: 7px 16px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      color: #fff;
       font-size: 12px;
-      pointer-events: none;
+      font-weight: 700;
+      cursor: pointer;
     }
-    .fs-hint {
-      position: absolute;
-      bottom: 10px;
-      left: 10px;
-      background: rgba(0, 0, 0, 0.72);
-      padding: 4px 9px;
-      border-radius: 6px;
-      font-size: 11px;
-      color: #e5e7eb;
-      pointer-events: none;
-    }
-
-    /* إجبار التخطيط الأفقي حتى على الشاشات الصغيرة عند عدم التدوير */
-    @media (orientation: portrait) {
-      .app-shell {
-        transform: rotate(90deg);
-        transform-origin: top left;
-        width: 100vh;
-        height: 100vw;
-        position: fixed;
-        top: 0;
-        left: 100vw;
-      }
-    }
+    .pill-action.ghost { background: var(--panel-2); border: 1px solid var(--line); }
   </style>
 </head>
 <body>
 
-  <!-- شاشة الافتتاح -->
-  <div id="splash-screen">
-    <div class="splash-box">
-      <div class="splash-logo">MOH <span>8K</span> IPTV</div>
-      <div class="splash-sub">جاري تجهيز القنوات والواجهة...</div>
-      <div class="splash-bar"><div class="splash-progress"></div></div>
-    </div>
+  <div id="splash">
+    <div class="splash-badge">MOH <span>8K</span> IPTV</div>
+    <div class="spinner"></div>
   </div>
 
-  <!-- واجهة التطبيق -->
-  <div class="app-shell">
-    <aside class="sidebar">
-      <div class="sidebar-header">
-        <div class="brand-row">
-          <div>MOH <span>8K</span> IPTV</div>
-          <div id="ch-count">0</div>
-        </div>
-        <div class="list-switcher">
-          <button class="list-btn active" data-slot="m3u1">M3U 1</button>
-          <button class="list-btn" data-slot="m3u2">M3U 2</button>
-          <button class="list-btn" data-slot="favs">المفضلة</button>
-        </div>
-        <input id="search-input" class="search-input" type="text" placeholder="بحث عن قناة أو فيلم..." />
-      </div>
-      <div id="channel-list" class="channel-list"></div>
+  <!-- الواجهة الرئيسية -->
+  <section id="home-screen" class="screen active">
+    <aside class="home-nav">
+      <div class="home-logo">MOH <span>8K</span> IPTV</div>
+      <button class="nav-pill primary" onclick="openTV('all')">القنوات المباشرة</button>
+      <button class="nav-pill" onclick="openTV('movies')">الأفلام</button>
+      <button class="nav-pill" onclick="openTV('series')">المسلسلات</button>
+      <button class="nav-pill" onclick="openTV('sports')">الرياضة</button>
+      <button class="nav-pill" onclick="openTV('favs')">المفضلة</button>
+      <button class="nav-pill" onclick="document.getElementById('m3u-input').focus()">تغيير القائمة M3U</button>
+      <div class="home-spacer"></div>
+      <button class="nav-pill" onclick="reloadList()">تحديث القائمة</button>
     </aside>
 
-    <main class="stage">
-      <div class="top-bar">
-        <div class="m3u-row">
-          <input id="m3u-url" class="m3u-input" type="url" placeholder="الصق رابط قائمة M3U / M3U8 هنا..." />
-          <button id="load-m3u-btn" class="action-btn">تحميل القائمة</button>
+    <main class="home-hero">
+      <div class="home-top">
+        <div id="clock-time" class="clock-time">--:--</div>
+        <div id="clock-date" class="clock-date"></div>
+      </div>
+
+      <div class="hero-info">
+        <div class="hero-title">MOH 8K IPTV</div>
+        <div class="hero-sub">واجهة أفقية منظمة للباقات والقنوات والمفضلة مع تشغيل فوري وملء شاشة باللمس.</div>
+        <div class="m3u-box">
+          <input id="m3u-input" type="url" placeholder="الصق رابط قائمة M3U / M3U8 هنا..." />
+          <button class="btn-grad" onclick="reloadList()">تحميل</button>
         </div>
       </div>
-
-      <div id="player-frame" class="player-frame" title="اضغط لملء الشاشة">
-        <video id="video" controls autoplay playsinline></video>
-        <div id="now-playing" class="now-playing">اختر قناة أو فيلماً</div>
-        <div id="fs-hint" class="fs-hint">اضغط على الفيديو لملء الشاشة</div>
-      </div>
     </main>
-  </div>
+  </section>
+
+  <!-- شاشة القنوات -->
+  <section id="tv-screen" class="screen">
+    <header class="tv-header">
+      <div class="tabs">
+        <button class="tab-btn" onclick="showHome()">الرئيسية</button>
+        <button class="tab-btn active" onclick="openTV('all')">القنوات</button>
+        <button class="tab-btn" onclick="openTV('movies')">الأفلام</button>
+        <button class="tab-btn" onclick="openTV('series')">المسلسلات</button>
+        <button class="tab-btn" onclick="openTV('favs')">المفضلة</button>
+      </div>
+      <input id="search-input" class="search-box" type="text" placeholder="بحث..." oninput="renderChannels()" />
+      <div class="tv-brand">MOH 8K</div>
+    </header>
+
+    <div class="tv-grid">
+      <div id="groups-col" class="col"></div>
+      <div id="channels-col" class="col"></div>
+      <div class="col player-col">
+        <div id="player-box" class="player-box" onclick="toggleFullscreen()">
+          <video id="video" controls autoplay playsinline></video>
+        </div>
+        <div id="player-title" class="player-title">اختر قناة للتشغيل</div>
+        <div class="player-actions">
+          <button class="pill-action" onclick="toggleFullscreen()">ملء الشاشة</button>
+          <button class="pill-action ghost" onclick="toggleCurrentFav()">إضافة للمفضلة</button>
+          <button class="pill-action ghost" onclick="showHome()">العودة للواجهة</button>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <script>
-    const STORAGE_KEYS = {
-      m3u1: "moh_iptv_m3u1_url",
-      m3u2: "moh_iptv_m3u2_url",
-      favs: "moh_iptv_favorites_v1"
-    };
+    const KEY_M3U = "moh_8k_m3u_url";
+    const KEY_FAV = "moh_8k_favs";
 
-    const DEMO_CHANNELS = [
-      { name: "Demo Stream 1 (HLS)", url: "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8" },
-      { name: "Demo Stream 2 (Big Buck Bunny)", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4" }
+    const DEMO = [
+      { group: "الرياضة", name: "Sports Demo 1", url: "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8" },
+      { group: "الأفلام", name: "Big Buck Bunny", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4" }
     ];
 
-    let currentSlot = "m3u1";
-    let channelsBySlot = { m3u1: [...DEMO_CHANNELS], m3u2: [...DEMO_CHANNELS] };
-    let favorites = JSON.parse(localStorage.getItem(STORAGE_KEYS.favs) || "[]");
-    let activeChannelUrl = "";
-    let hlsInstance = null;
+    let allChannels = [...DEMO];
+    let favorites = JSON.parse(localStorage.getItem(KEY_FAV) || "[]");
+    let mode = "all";
+    let activeGroup = "الكل";
+    let activeChannel = null;
+    let hls = null;
 
-    const videoEl = document.getElementById("video");
-    const playerFrame = document.getElementById("player-frame");
-    const nowPlayingEl = document.getElementById("now-playing");
-    const channelListEl = document.getElementById("channel-list");
-    const searchInputEl = document.getElementById("search-input");
-    const m3uUrlEl = document.getElementById("m3u-url");
-    const chCountEl = document.getElementById("ch-count");
+    const video = document.getElementById("video");
 
-    // إخفاء شاشة الافتتاح
     window.addEventListener("load", () => {
-      setTimeout(() => {
-        document.getElementById("splash-screen")?.classList.add("hide");
-      }, 2200);
-      initSlotInputs();
-      renderChannels();
+      setTimeout(() => document.getElementById("splash").classList.add("hide"), 1500);
+      updateClock();
+      setInterval(updateClock, 1000);
+      const saved = localStorage.getItem(KEY_M3U) || "";
+      document.getElementById("m3u-input").value = saved;
+      if (saved) fetchM3U(saved, false);
     });
 
-    function initSlotInputs() {
-      const saved1 = localStorage.getItem(STORAGE_KEYS.m3u1) || "";
-      const saved2 = localStorage.getItem(STORAGE_KEYS.m3u2) || "";
-      if (saved1) loadM3U(saved1, "m3u1", false);
-      if (saved2) loadM3U(saved2, "m3u2", false);
-      m3uUrlEl.value = currentSlot === "m3u1" ? saved1 : saved2;
+    function updateClock() {
+      const now = new Date();
+      document.getElementById("clock-time").textContent =
+        now.toLocaleTimeString("ar-DZ", { hour: "2-digit", minute: "2-digit" });
+      document.getElementById("clock-date").textContent =
+        now.toLocaleDateString("ar-DZ", { day: "numeric", month: "long", year: "numeric" });
+    }
+
+    function showHome() {
+      document.getElementById("tv-screen").classList.remove("active");
+      document.getElementById("home-screen").classList.add("active");
+    }
+
+    function openTV(nextMode = "all") {
+      mode = nextMode;
+      activeGroup = "الكل";
+      document.getElementById("home-screen").classList.remove("active");
+      document.getElementById("tv-screen").classList.add("active");
+      renderGroups();
+      renderChannels();
     }
 
     function parseM3U(text) {
       const lines = text.split(/\r?\n/);
-      const items = [];
-      let pendingName = "";
+      const list = [];
+      let name = "", group = "عام";
       for (const raw of lines) {
         const line = raw.trim();
         if (!line) continue;
         if (line.startsWith("#EXTINF:")) {
-          const commaIdx = line.lastIndexOf(",");
-          pendingName = commaIdx !== -1 ? line.slice(commaIdx + 1).trim() : "قناة بدون اسم";
+          const gMatch = line.match(/group-title="([^"]+)"/i);
+          group = gMatch ? gMatch[1] : "عام";
+          const c = line.lastIndexOf(",");
+          name = c !== -1 ? line.slice(c + 1).trim() : "قناة";
         } else if (!line.startsWith("#")) {
-          items.push({ name: pendingName || `قناة ${items.length + 1}`, url: line });
-          pendingName = "";
+          list.push({ group, name: name || `قناة ${list.length + 1}`, url: line });
+          name = ""; group = "عام";
         }
       }
-      return items;
+      return list;
     }
 
-    async function loadM3U(url, slot = currentSlot, showAlert = true) {
+    async function fetchM3U(url, notify = true) {
       if (!url) return;
       try {
         const res = await fetch(url);
         const text = await res.text();
         const parsed = parseM3U(text);
         if (parsed.length) {
-          channelsBySlot[slot] = parsed;
-          localStorage.setItem(STORAGE_KEYS[slot], url);
-          if (slot === currentSlot) renderChannels();
-        } else if (showAlert) {
-          alert("لم يتم العثور على قنوات داخل الرابط.");
+          allChannels = parsed;
+          localStorage.setItem(KEY_M3U, url);
+          renderGroups();
+          renderChannels();
+          if (notify) openTV("all");
         }
       } catch {
-        if (showAlert) {
-          alert("تعذر جلب القائمة (قد يكون بسبب CORS أو رابط غير مباشر).");
-        }
+        if (notify) alert("تعذر تحميل القائمة (تحقق من الرابط أو CORS).");
       }
     }
 
-    function isFav(ch) {
-      return favorites.some((f) => f.url === ch.url);
+    function reloadList() {
+      const url = document.getElementById("m3u-input").value.trim();
+      fetchM3U(url, true);
     }
 
-    function toggleFav(ch, e) {
-      e.stopPropagation();
-      if (isFav(ch)) {
-        favorites = favorites.filter((f) => f.url !== ch.url);
-      } else {
-        favorites.push(ch);
-      }
-      localStorage.setItem(STORAGE_KEYS.favs, JSON.stringify(favorites));
-      renderChannels();
+    function getBaseList() {
+      if (mode === "favs") return favorites;
+      if (mode === "movies") return allChannels.filter(c => /film|movie|vod|أفلام/i.test(c.group + " " + c.name));
+      if (mode === "series") return allChannels.filter(c => /serie|série|مسلسل/i.test(c.group + " " + c.name));
+      if (mode === "sports") return allChannels.filter(c => /sport|رياضة|bein/i.test(c.group + " " + c.name));
+      return allChannels;
     }
 
-    function playChannel(ch) {
-      activeChannelUrl = ch.url;
-      nowPlayingEl.textContent = ch.name;
-      renderChannels();
+    function renderGroups() {
+      const base = getBaseList();
+      const map = new Map();
+      base.forEach(c => map.set(c.group, (map.get(c.group) || 0) + 1));
 
-      if (hlsInstance) {
-        hlsInstance.destroy();
-        hlsInstance = null;
-      }
+      const col = document.getElementById("groups-col");
+      col.innerHTML = "";
 
-      if (ch.url.includes(".m3u8") && window.Hls && window.Hls.isSupported()) {
-        hlsInstance = new window.Hls();
-        hlsInstance.loadSource(ch.url);
-        hlsInstance.attachMedia(videoEl);
-        hlsInstance.on(window.Hls.Events.MANIFEST_PARSED, () => videoEl.play().catch(() => {}));
-      } else {
-        videoEl.src = ch.url;
-        videoEl.play().catch(() => {});
-      }
+      const makeRow = (label, count, key) => {
+        const d = document.createElement("div");
+        d.className = "row-item" + (activeGroup === key ? " active" : "");
+        d.innerHTML = `<span class="name">${label}</span><span class="num">${count}</span>`;
+        d.onclick = () => { activeGroup = key; renderGroups(); renderChannels(); };
+        col.appendChild(d);
+      };
+
+      makeRow("الكل", base.length, "الكل");
+      for (const [g, count] of map.entries()) makeRow(g, count, g);
     }
 
     function renderChannels() {
-      const q = (searchInputEl.value || "").trim().toLowerCase();
-      const source = currentSlot === "favs" ? favorites : (channelsBySlot[currentSlot] || []);
-      const filtered = source.filter((c) => c.name.toLowerCase().includes(q));
+      const q = document.getElementById("search-input").value.trim().toLowerCase();
+      const base = getBaseList().filter(c =>
+        (activeGroup === "الكل" || c.group === activeGroup) &&
+        c.name.toLowerCase().includes(q)
+      );
 
-      chCountEl.textContent = filtered.length;
-      channelListEl.innerHTML = "";
+      const col = document.getElementById("channels-col");
+      col.innerHTML = "";
 
-      filtered.forEach((ch, idx) => {
-        const row = document.createElement("div");
-        row.className = "channel-item" + (ch.url === activeChannelUrl ? " active" : "");
-        row.innerHTML = `
-          <span class="ch-num">${idx + 1}</span>
-          <span class="ch-name">${ch.name}</span>
-          <button class="fav-btn" title="مفضلة">${isFav(ch) ? "★" : "☆"}</button>
-        `;
-        row.querySelector(".fav-btn").addEventListener("click", (e) => toggleFav(ch, e));
-        row.addEventListener("click", () => playChannel(ch));
-        channelListEl.appendChild(row);
+      base.forEach((ch, i) => {
+        const d = document.createElement("div");
+        d.className = "row-item" + (activeChannel?.url === ch.url ? " active" : "");
+        d.innerHTML = `<span class="num">${i + 1}</span><span class="name">${ch.name}</span>`;
+        d.onclick = () => playChannel(ch);
+        col.appendChild(d);
       });
     }
 
-    // تبديل M3U 1 / M3U 2 / المفضلة
-    document.querySelectorAll(".list-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".list-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        currentSlot = btn.dataset.slot;
-        if (currentSlot === "m3u1") m3uUrlEl.value = localStorage.getItem(STORAGE_KEYS.m3u1) || "";
-        if (currentSlot === "m3u2") m3uUrlEl.value = localStorage.getItem(STORAGE_KEYS.m3u2) || "";
-        renderChannels();
-      });
-    });
+    function playChannel(ch) {
+      activeChannel = ch;
+      document.getElementById("player-title").textContent = ch.name;
+      renderChannels();
 
-    document.getElementById("load-m3u-btn").addEventListener("click", () => {
-      const slot = currentSlot === "favs" ? "m3u1" : currentSlot;
-      loadM3U(m3uUrlEl.value.trim(), slot, true);
-    });
+      if (hls) { hls.destroy(); hls = null; }
+      if (ch.url.includes(".m3u8") && window.Hls && window.Hls.isSupported()) {
+        hls = new window.Hls();
+        hls.loadSource(ch.url);
+        hls.attachMedia(video);
+        hls.on(window.Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
+      } else {
+        video.src = ch.url;
+        video.play().catch(() => {});
+      }
+    }
 
-    searchInputEl.addEventListener("input", renderChannels);
+    function toggleCurrentFav() {
+      if (!activeChannel) return;
+      const exists = favorites.some(f => f.url === activeChannel.url);
+      favorites = exists
+        ? favorites.filter(f => f.url !== activeChannel.url)
+        : [...favorites, activeChannel];
+      localStorage.setItem(KEY_FAV, JSON.stringify(favorites));
+      if (mode === "favs") { renderGroups(); renderChannels(); }
+    }
 
-    // الضغط على إطار الفيديو لملء الشاشة أو الرجوع
-    playerFrame.addEventListener("click", async (e) => {
-      if (e.target === videoEl && videoEl.paused && !activeChannelUrl) return;
+    async function toggleFullscreen() {
+      const box = document.getElementById("player-box");
       try {
         if (!document.fullscreenElement) {
-          await playerFrame.requestFullscreen();
-          if (screen.orientation?.lock) {
-            await screen.orientation.lock("landscape").catch(() => {});
-          }
+          await box.requestFullscreen();
+          screen.orientation?.lock?.("landscape").catch(() => {});
         } else {
           await document.exitFullscreen();
         }
       } catch {}
-    });
+    }
   </script>
 </body>
 </html>
